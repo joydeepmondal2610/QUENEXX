@@ -1,0 +1,559 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="display:flex; flex-direction:column; gap:20px;">
+
+  <!-- Admin Authority Banner -->
+  <div class="card-hero">
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px;">
+      <div>
+        <span class="badge-pill badge-glass" style="color:#FDE68A;">CAMPUS HEAD AUTHORITY • {{ user.email }}</span>
+        <h1 style="margin:8px 0 2px; font-size:26px;">{{ user.name }}</h1>
+        <p style="margin:0; font-size:13px; opacity:0.9;">
+          Staff Management • Real SMTP Diagnostics • Erlang-C Model Inspector • Audit Trails
+        </p>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <a href="/admin/export-logs.csv" class="btn btn-sm" style="background:rgba(255,255,255,0.16); color:#fff; border:1px solid rgba(255,255,255,0.25);">Export CSV</a>
+        <a href="/admin/export-logs.json" class="btn btn-sm" style="background:rgba(255,255,255,0.16); color:#fff; border:1px solid rgba(255,255,255,0.25);">Export JSON</a>
+        <form method="post" action="/admin/reset-demo" style="margin:0;">
+          <button type="submit" class="btn btn-sm" style="background:#FFFFFF; color:#7E004B;">Reset Demo Queue</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="grid-4" style="margin-top:20px;">
+      <div style="background:rgba(255,255,255,0.12); border-radius:14px; padding:12px;">
+        <div style="font-size:10px; opacity:0.85; text-transform:uppercase;">Pending Staff Approvals</div>
+        <div style="font-size:22px; font-weight:900; color:#FDE68A;">{{ pending_staff | length }} Awaiting</div>
+      </div>
+      <div style="background:rgba(255,255,255,0.12); border-radius:14px; padding:12px;">
+        <div style="font-size:10px; opacity:0.85; text-transform:uppercase;">SMTP Email Status</div>
+        <div style="font-size:22px; font-weight:900; color:#A7F3D0;">{{ 'Live SMTP' if smtp_status.isConfigured else 'Standby' }}</div>
+      </div>
+      <div style="background:rgba(255,255,255,0.12); border-radius:14px; padding:12px;">
+        <div style="font-size:10px; opacity:0.85; text-transform:uppercase;">Active Counters</div>
+        <div style="font-size:22px; font-weight:900;">{{ active_counter_count }} / {{ counters | length }}</div>
+      </div>
+      <div style="background:rgba(255,255,255,0.12); border-radius:14px; padding:12px;">
+        <div style="font-size:10px; opacity:0.85; text-transform:uppercase;">Waiting Load</div>
+        <div style="font-size:22px; font-weight:900;">{{ waiting_count }} waiting</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sub-Navigation Tabs -->
+  <div class="card" style="padding:8px; display:flex; flex-wrap:wrap; gap:6px;">
+    <a href="/admin?tab=staff" class="nav-link {{ 'active' if tab == 'staff' else '' }}">
+      Staff Management
+      {% if pending_staff | length > 0 %}<span class="nav-count">{{ pending_staff | length }}</span>{% endif %}
+    </a>
+    <a href="/admin?tab=counters" class="nav-link {{ 'active' if tab == 'counters' else '' }}">Counter Grace &amp; Status</a>
+    <a href="/admin?tab=smtp" class="nav-link {{ 'active' if tab == 'smtp' else '' }}">SMTP Notifications &amp; Logs</a>
+    <a href="/admin?tab=sms" class="nav-link {{ 'active' if tab == 'sms' else '' }}">SMS &amp; OTP Logs ({{ sms_logs | length }})</a>
+    <a href="/admin?tab=erlang" class="nav-link {{ 'active' if tab == 'erlang' else '' }}">Erlang-C Queue Model</a>
+    <a href="/admin?tab=logs" class="nav-link {{ 'active' if tab == 'logs' else '' }}">Audit Logs ({{ audit_logs | length }})</a>
+    <a href="/admin?tab=users" class="nav-link {{ 'active' if tab == 'users' else '' }}">User Registry ({{ users | length }})</a>
+  </div>
+
+  {% if tab == 'staff' %}
+  <!-- STAFF MANAGEMENT -->
+  <div class="card">
+    <h3 style="margin:0 0 4px; font-size:18px;">Pending Counter Staff Applications</h3>
+    <p style="margin:0 0 16px; font-size:12px; color:#64748B;">
+      Approve or reject staff applications and assign them to campus counter desks.
+    </p>
+
+    {% if pending_staff %}
+    <div style="display:flex; flex-direction:column; gap:12px;">
+      {% for s in pending_staff %}
+      <div style="padding:16px; border-radius:16px; border:1px solid #FDE68A; background:#FFFBEB; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+        <div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <strong>{{ s.name }}</strong>
+            <span class="chip chip-amber">Pending Approval</span>
+          </div>
+          <div style="font-size:12px; color:#475569; margin-top:4px;">
+            📧 {{ s.email }} • 📞 {{ s.phone or 'N/A' }} • 🏢 {{ s.department }} • 🎯 Requested: <strong>{{ s.requestedCounter or 'C1' }}</strong>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <form method="post" action="/admin/staff/{{ s.id }}/approve" style="display:flex; gap:6px; margin:0;">
+            <select class="form-select" name="assignedCounter" style="width:auto; padding:6px 10px; font-size:12px;">
+              <option value="C1" {{ 'selected' if s.requestedCounter == 'C1' else '' }}>Counter 1</option>
+              <option value="C2" {{ 'selected' if s.requestedCounter == 'C2' else '' }}>Counter 2</option>
+              <option value="C3" {{ 'selected' if s.requestedCounter == 'C3' else '' }}>Counter 3</option>
+              <option value="C4" {{ 'selected' if s.requestedCounter == 'C4' else '' }}>Counter 4</option>
+            </select>
+            <button type="submit" class="btn btn-emerald btn-sm">✓ Approve</button>
+          </form>
+
+          <form method="post" action="/admin/staff/{{ s.id }}/reject" style="display:flex; gap:6px; margin:0;">
+            <input class="form-input" type="text" name="reason" placeholder="Rejection reason (optional)" style="width:170px; padding:6px 10px; font-size:12px;" />
+            <button type="submit" class="btn btn-danger btn-sm">✕ Reject</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-success" style="margin:0;">All counter staff applications have been reviewed.</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0 0 12px; font-size:18px;">All Registered Counter Staff</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Staff Operator</th>
+            <th>Email</th>
+            <th>Department</th>
+            <th>Assigned Counter</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in all_staff %}
+          <tr>
+            <td><strong>{{ s.name }}</strong></td>
+            <td class="mono">{{ s.email }}</td>
+            <td>{{ s.department }}</td>
+            <td>
+              <form method="post" action="/admin/staff/{{ s.id }}/assign-counter" style="display:flex; gap:6px; margin:0;">
+                <select class="form-select" name="counterId" style="width:auto; padding:4px 8px; font-size:12px;">
+                  <option value="C1" {{ 'selected' if s.assignedCounter == 'C1' else '' }}>Counter 1</option>
+                  <option value="C2" {{ 'selected' if s.assignedCounter == 'C2' else '' }}>Counter 2</option>
+                  <option value="C3" {{ 'selected' if s.assignedCounter == 'C3' else '' }}>Counter 3</option>
+                  <option value="C4" {{ 'selected' if s.assignedCounter == 'C4' else '' }}>Counter 4</option>
+                </select>
+                <button type="submit" class="btn btn-ghost btn-sm">Save</button>
+              </form>
+            </td>
+            <td>
+              <span class="chip {{ 'chip-green' if s.status == 'active' else ('chip-amber' if s.status == 'pending_approval' else 'chip-red') }}">{{ s.status }}</span>
+            </td>
+            <td>
+              {% if s.status == 'active' %}
+              <form method="post" action="/admin/staff/{{ s.id }}/suspend" style="margin:0;">
+                <button type="submit" class="btn btn-danger btn-sm">Suspend</button>
+              </form>
+              {% elif s.status in ['suspended', 'rejected'] %}
+              <form method="post" action="/admin/staff/{{ s.id }}/approve" style="margin:0;">
+                <input type="hidden" name="assignedCounter" value="{{ s.assignedCounter or s.requestedCounter or 'C1' }}" />
+                <button type="submit" class="btn btn-emerald btn-sm">Activate</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% elif tab == 'counters' %}
+  <!-- COUNTER GRACE TIME & BREAK STATUS -->
+  <div class="card">
+    <h3 style="margin:0 0 4px; font-size:18px; color:#7E004B;">Institution Counter Grace Time &amp; Status Controls</h3>
+    <p style="margin:0 0 16px; font-size:12px; color:#64748B;">
+      Configure the arrival grace time (in seconds) for each counter. When <strong>≤ 10% of the grace time remains</strong>, QUENEXX automatically blinks the token alert in a contrasting color, repeats the call, and dispatches fast urgent emails.
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Counter</th>
+            <th>Section / Label</th>
+            <th>Staff Operator</th>
+            <th>Current Status</th>
+            <th>Grace Time (Seconds)</th>
+            <th>Final 10% Alert Threshold</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in counters %}
+          <tr>
+            <td><strong>{{ c.name }}</strong></td>
+            <td>{{ c.label }}</td>
+            <td>{{ c.staffName or 'Unassigned' }}</td>
+            <td>
+              <span class="chip {{ 'chip-green' if c.status == 'active' else ('chip-orange' if c.status == 'on_break' else 'chip-amber') }}">
+                {{ 'ON BREAK' if c.status == 'on_break' else c.status }}
+              </span>
+            </td>
+            <td>
+              <form method="post" action="/admin/counters/{{ c.id }}/grace" style="display:flex; gap:6px; align-items:center; margin:0;">
+                <input class="form-input mono" type="number" name="graceTimeSeconds" min="10" max="3600" value="{{ c.graceTimeSeconds or 120 }}" style="width:95px; padding:5px 8px; font-size:12px;" />
+                <button type="submit" class="btn btn-primary btn-sm">Save Grace</button>
+              </form>
+            </td>
+            <td class="mono" style="color:#DC2626; font-weight:700;">
+              ≤ {{ ((c.graceTimeSeconds or 120) * 0.10) | round(0, 'ceil') | int }}s remaining
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% elif tab == 'smtp' %}
+  <!-- SMTP DIAGNOSTICS & EMAIL LOGS -->
+  <div class="card">
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:16px;">
+      <div>
+        <h3 style="margin:0; font-size:18px;">SMTP Central Email Dispatcher (Python smtplib)</h3>
+        <p style="margin:2px 0 0; font-size:12px; color:#64748B;">Configured via <code>.env</code> without exposing passwords.</p>
+      </div>
+      <span class="chip {{ 'chip-green' if smtp_status.isConfigured else 'chip-amber' }}">
+        {{ 'SMTP LIVE & CONNECTED' if smtp_status.isConfigured else 'SMTP UNCONFIGURED (STANDBY)' }}
+      </span>
+    </div>
+
+    {% if not smtp_status.isConfigured %}
+    <div class="alert alert-warning" style="font-size:12px;">
+      <strong>SMTP Credentials Missing:</strong> Enter your Gmail address and <strong>16-character Google App Password</strong> below (or in <code>.env</code>) to send real OTP &amp; queue emails immediately without restarting.
+    </div>
+    {% endif %}
+
+    <!-- Live SMTP Configuration Form -->
+    <form method="post" action="/admin/smtp-config" style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:14px; padding:16px; margin-bottom:18px;">
+      <div style="font-size:12px; font-weight:800; color:#7E004B; text-transform:uppercase; margin-bottom:10px;">
+        ⚙ Configure Live SMTP Email Credentials (Saved to .env &amp; SQLite)
+      </div>
+      <div class="grid-3" style="gap:10px;">
+        <div class="form-group" style="margin-bottom:8px;">
+          <label class="form-label">SMTP Host</label>
+          <input class="form-input mono" type="text" name="smtpHost" value="{{ smtp_status.host if smtp_status.host != 'Not Configured' else 'smtp.gmail.com' }}" required />
+        </div>
+        <div class="form-group" style="margin-bottom:8px;">
+          <label class="form-label">SMTP Port</label>
+          <input class="form-input mono" type="number" name="smtpPort" value="{{ smtp_status.port or 587 }}" required />
+        </div>
+        <div class="form-group" style="margin-bottom:8px;">
+          <label class="form-label">TLS / SSL Mode</label>
+          <select class="form-select" name="smtpSecure">
+            <option value="false" {{ 'selected' if not smtp_status.secure else '' }}>STARTTLS (Port 587 - Gmail)</option>
+            <option value="true" {{ 'selected' if smtp_status.secure else '' }}>SSL/TLS (Port 465)</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-3" style="gap:10px;">
+        <div class="form-group" style="margin-bottom:8px;">
+          <label class="form-label">SMTP Username / Gmail *</label>
+          <input class="form-input mono" type="email" name="smtpUsername" value="{{ smtp_status.username or '' }}" placeholder="yourgmail@gmail.com" required />
+        </div>
+        <div class="form-group" style="margin-bottom:8px;">
+          <label class="form-label">App Password *</label>
+          <input class="form-input mono" type="password" name="smtpPassword" placeholder="{{ '•••••••• (saved - leave blank to keep)' if smtp_status.isConfigured else '16-char Gmail App Password' }}" {{ '' if smtp_status.isConfigured else 'required' }} />
+        </div>
+        <div class="form-group" style="margin-bottom:8px;">
+          <label class="form-label">From Email (optional)</label>
+          <input class="form-input mono" type="email" name="smtpFromEmail" value="{{ smtp_status.fromEmail if smtp_status.fromEmail != 'noreply@quenexx.campus.edu' else '' }}" placeholder="Defaults to SMTP Username" />
+        </div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:4px;">
+        <span style="font-size:11px; color:#64748B;">For Gmail: Google Account → Security → 2-Step Verification → <strong>App Passwords</strong>.</span>
+        <button type="submit" class="btn btn-primary btn-sm">Save &amp; Activate SMTP</button>
+      </div>
+    </form>
+
+    <div class="grid-4" style="margin-bottom:18px;">
+      <div style="padding:12px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px;">
+        <div style="font-size:10px; color:#64748B; font-weight:700;">SMTP HOST</div>
+        <div class="mono" style="font-weight:800; font-size:13px;">{{ smtp_status.host }}</div>
+      </div>
+      <div style="padding:12px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px;">
+        <div style="font-size:10px; color:#64748B; font-weight:700;">PORT &amp; TLS</div>
+        <div class="mono" style="font-weight:800; font-size:13px;">Port {{ smtp_status.port }}</div>
+      </div>
+      <div style="padding:12px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px;">
+        <div style="font-size:10px; color:#64748B; font-weight:700;">SENDER</div>
+        <div class="mono" style="font-weight:800; font-size:12px; word-break:break-all;">{{ smtp_status.fromEmail }}</div>
+      </div>
+      <div style="padding:12px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px;">
+        <div style="font-size:10px; color:#64748B; font-weight:700;">AUTH USER</div>
+        <div class="mono" style="font-weight:800; font-size:13px;">{{ smtp_status.usernameMasked }}</div>
+      </div>
+    </div>
+
+    <form method="post" action="/admin/test-email" style="display:flex; flex-wrap:wrap; gap:10px; background:#FDF2F8; padding:14px; border-radius:14px; border:1px solid #FBCFE8;">
+      <input class="form-input" type="email" name="targetEmail" required placeholder="Enter recipient email for live SMTP test..." style="flex:1; min-width:220px;" />
+      <button type="submit" class="btn btn-primary btn-sm">Dispatch Test Email</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0 0 12px; font-size:18px;">Email Delivery Audit Log Trail</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Event Type</th>
+            <th>Recipient</th>
+            <th>Subject</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if email_logs %}
+            {% for log in email_logs %}
+            <tr>
+              <td class="mono" style="color:#64748B;">{{ log.timestamp[:19].replace('T', ' ') }}</td>
+              <td><strong>{{ log.type }}</strong></td>
+              <td class="mono">{{ log.recipientEmail }}</td>
+              <td>{{ log.subject }}</td>
+              <td>
+                <span class="chip {{ 'chip-green' if log.status == 'SENT' else ('chip-amber' if log.status == 'SIMULATED_NO_CREDENTIALS' else 'chip-red') }}">
+                  {{ log.status }}
+                </span>
+                {% if log.status == 'FAILED' and log.error %}
+                <div style="font-size:11px; color:#B91C1C; margin-top:4px; max-width:260px;">{{ log.error }}</div>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr><td colspan="5" style="text-align:center; color:#94A3B8;">No email logs recorded yet.</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% elif tab == 'sms' %}
+  <!-- MOBILE SMS GATEWAY & OTP LOGS -->
+  <div class="card">
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:16px;">
+      <div>
+        <h3 style="margin:0; font-size:18px;">Mobile SMS &amp; OTP Gateway (Pure Python urllib)</h3>
+        <p style="margin:2px 0 0; font-size:12px; color:#64748B;">Supports Twilio, Fast2SMS (India), or custom HTTP SMS Webhook via <code>.env</code>.</p>
+      </div>
+      <span class="chip {{ 'chip-green' if sms_status.isConfigured else 'chip-amber' }}">
+        {{ 'SMS LIVE (' ~ sms_status.provider ~ ')' if sms_status.isConfigured else 'SMS STANDBY (No Gateway Keys)' }}
+      </span>
+    </div>
+
+    {% if not sms_status.isConfigured %}
+    <div class="alert alert-warning" style="font-size:12px;">
+      <strong>SMS Gateway Credentials Missing:</strong> Configure <strong>Twilio</strong>, <strong>Fast2SMS</strong>, or a custom <strong>HTTP SMS Webhook</strong> below (or in <code>.env</code>) to send real carrier SMS to mobile phones.
+    </div>
+    {% endif %}
+
+    <!-- Live SMS Gateway Configuration Form -->
+    <form method="post" action="/admin/sms-config" style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:14px; padding:16px; margin-bottom:16px;">
+      <div style="font-size:12px; font-weight:800; color:#0369A1; text-transform:uppercase; margin-bottom:10px;">
+        ⚙ Configure Live Mobile SMS Gateway (Saved to .env &amp; SQLite)
+      </div>
+      <div class="grid-2" style="gap:10px;">
+        <div class="form-group" style="margin-bottom:8px;">
+          <label class="form-label">SMS Provider</label>
+          <select class="form-select" name="smsProvider">
+            <option value="" {{ 'selected' if sms_status.rawProvider == 'standby' else '' }}>Auto-detect from keys</option>
+            <option value="fast2sms" {{ 'selected' if sms_status.rawProvider == 'fast2sms' else '' }}>Fast2SMS (India)</option>
+            <option value="twilio" {{ 'selected' if sms_status.rawProvider == 'twilio' else '' }}>Twilio</option>
+            <option value="webhook" {{ 'selected' if sms_status.rawProvider == 'webhook' else '' }}>Custom HTTP Webhook</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:8px;">
+          <label class="form-label">Fast2SMS API Key (for Indian +91 numbers)</label>
+          <input class="form-input mono" type="password" name="fast2smsKey" placeholder="Enter Fast2SMS API Key (optional)" />
+        </div>
+      </div>
+      <div class="grid-3" style="gap:10px;">
+        <div class="form-group" style="margin-bottom:8px;">
+          <label class="form-label">Twilio Account SID</label>
+          <input class="form-input mono" type="text" name="twilioSid" value="{{ sms_status.twilioSid or '' }}" placeholder="ACxxxxxxxx..." />
+        </div>
+        <div class="form-group" style="margin-bottom:8px;">
+          <label class="form-label">Twilio Auth Token</label>
+          <input class="form-input mono" type="password" name="twilioToken" placeholder="Twilio Auth Token" />
+        </div>
+        <div class="form-group" style="margin-bottom:8px;">
+          <label class="form-label">Twilio From Number</label>
+          <input class="form-input mono" type="text" name="twilioFrom" value="{{ sms_status.twilioFrom or '' }}" placeholder="+1234567890" />
+        </div>
+      </div>
+      <div class="grid-2" style="gap:10px;">
+        <div class="form-group" style="margin-bottom:8px;">
+          <label class="form-label">Custom SMS Webhook URL</label>
+          <input class="form-input mono" type="url" name="webhookUrl" value="{{ sms_status.webhookUrl or '' }}" placeholder="https://your-sms-gateway.example/send" />
+        </div>
+        <div class="form-group" style="margin-bottom:8px;">
+          <label class="form-label">Webhook Bearer Key</label>
+          <input class="form-input mono" type="password" name="webhookKey" placeholder="Optional Authorization key" />
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end;">
+        <button type="submit" class="btn btn-sky btn-sm">Save &amp; Activate SMS Gateway</button>
+      </div>
+    </form>
+
+    <form method="post" action="/admin/test-sms" style="display:flex; flex-wrap:wrap; gap:10px; background:#F0F9FF; padding:14px; border-radius:14px; border:1px solid #BAE6FD;">
+      <input class="form-input mono" type="tel" name="targetPhone" required placeholder="Enter 10-digit mobile number (e.g. +919876543210)..." style="flex:1; min-width:220px;" />
+      <button type="submit" class="btn btn-sky btn-sm">Dispatch Test SMS</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0 0 12px; font-size:18px;">SMS &amp; Mobile OTP Delivery Audit Log</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Event Type</th>
+            <th>Mobile Number</th>
+            <th>Provider</th>
+            <th>SMS Message Body</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if sms_logs %}
+            {% for log in sms_logs %}
+            <tr>
+              <td class="mono" style="color:#64748B;">{{ log.timestamp[:19].replace('T', ' ') }}</td>
+              <td><strong>{{ log.type }}</strong></td>
+              <td class="mono">{{ log.recipientPhone }}</td>
+              <td class="mono">{{ log.provider }}</td>
+              <td style="max-width:340px;">{{ log.message }}</td>
+              <td>
+                <span class="chip {{ 'chip-green' if log.status == 'SENT' else ('chip-amber' if log.status == 'SIMULATED_NO_CREDENTIALS' else 'chip-red') }}">
+                  {{ log.status }}
+                </span>
+                {% if log.status == 'FAILED' and log.error %}
+                <div style="font-size:11px; color:#B91C1C; margin-top:4px; max-width:260px;">{{ log.error }}</div>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr><td colspan="6" style="text-align:center; color:#94A3B8;">No SMS logs recorded yet.</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% elif tab == 'erlang' %}
+  <!-- ERLANG-C INSPECTOR -->
+  <div class="card">
+    <h3 style="margin:0 0 6px; font-size:18px; color:#7E004B;">Live Erlang-C Queueing Model Across Sections</h3>
+    <p style="margin:0 0 16px; font-size:12px; color:#64748B;">
+      Computed in Python (<code>server/erlang_c.py</code>) using <code>W_q = P_wait / (c·μ − λ)</code>.
+    </p>
+    <div class="grid-3">
+      {% for item in erlang_analytics %}
+      <div style="padding:16px; border:1px solid #E2E8F0; border-radius:16px; background:#F8FAFC;">
+        <strong style="font-size:14px;">{{ item.name }}</strong>
+        <div style="font-size:11px; color:#64748B; margin-bottom:10px;">{{ item.department }}</div>
+        <div class="mono" style="font-size:12px; display:flex; flex-direction:column; gap:4px;">
+          <div>Active Counters (c): <strong>{{ item.activeCounters }}</strong></div>
+          <div>Waiting Students: <strong>{{ item.waitingCount }}</strong></div>
+          <div>Utilization (ρ): <strong>{{ item.erlang.rhoPercent }}%</strong></div>
+          <div>P_wait: <strong>{{ item.erlang.P_waitPercent }}%</strong></div>
+          <div style="color:#7E004B; font-weight:800;">Expected W_q: ≈ {{ item.erlang.W_q }} min</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% elif tab == 'logs' %}
+  <!-- AUDIT LOGS -->
+  <div class="card">
+    <h3 style="margin:0 0 12px; font-size:18px;">System &amp; Registration Audit Trail</h3>
+    <form method="get" action="/admin" style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+      <input type="hidden" name="tab" value="logs" />
+      <input class="form-input" type="text" name="q" value="{{ log_q }}" placeholder="Search logs..." style="flex:1; min-width:200px;" />
+      <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+    </form>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Time (UTC)</th>
+            <th>Category</th>
+            <th>Action</th>
+            <th>Actor</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for l in audit_logs %}
+          <tr>
+            <td class="mono" style="color:#64748B;">{{ l.timestamp[:19].replace('T', ' ') }}</td>
+            <td><span class="chip chip-pink">{{ l.category }}</span></td>
+            <td class="mono"><strong>{{ l.action }}</strong></td>
+            <td class="mono">{{ l.actorEmail }}</td>
+            <td>{{ l.details }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% elif tab == 'users' %}
+  <!-- USER REGISTRY -->
+  <div class="card">
+    <h3 style="margin:0 0 12px; font-size:18px;">Registered Users &amp; Role Assignment</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Roll Number</th>
+            <th>Email</th>
+            <th>Mobile</th>
+            <th>OTP Verified</th>
+            <th>Role</th>
+            <th>Department</th>
+            <th>Status</th>
+            <th>Change Role</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td><strong>{{ u.name }}</strong></td>
+            <td class="mono">{{ u.rollNumber or '—' }}</td>
+            <td class="mono">{{ u.email }}</td>
+            <td class="mono">{{ u.phone or '—' }}</td>
+            <td>
+              <span class="chip {{ 'chip-green' if u.isPhoneVerified else 'chip-amber' }}">
+                {{ 'SMS + Email OK' if u.isPhoneVerified else 'Pending OTP' }}
+              </span>
+            </td>
+            <td><span class="chip {{ 'chip-purple' if u.role == 'admin' else ('chip-sky' if u.role == 'staff' else 'chip-pink') }}">{{ u.role }}</span></td>
+            <td>{{ u.department or '—' }}</td>
+            <td><span class="chip {{ 'chip-green' if u.status == 'active' else 'chip-amber' }}">{{ u.status }}</span></td>
+            <td>
+              {% if u.email != 'admin@ju.com' %}
+              <form method="post" action="/admin/users/{{ u.id }}/role" style="display:flex; gap:6px; margin:0;">
+                <select class="form-select" name="role" style="width:auto; padding:4px 8px; font-size:12px;">
+                  <option value="student" {{ 'selected' if u.role == 'student' else '' }}>Student</option>
+                  <option value="staff" {{ 'selected' if u.role == 'staff' else '' }}>Staff</option>
+                  <option value="admin" {{ 'selected' if u.role == 'admin' else '' }}>Admin</option>
+                </select>
+                <button type="submit" class="btn btn-ghost btn-sm">Update</button>
+              </form>
+              {% else %}
+              <span style="font-size:11px; color:#64748B;">Protected Bootstrap Admin</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

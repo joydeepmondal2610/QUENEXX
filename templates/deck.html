@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="max-width:920px; margin:0 auto; display:flex; flex-direction:column; gap:18px;">
+  <div class="card" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+    <div>
+      <span class="chip chip-pink">QUENEXX System Overview Deck</span>
+      <h2 style="margin:6px 0 0; font-size:22px; color:#7E004B;">Slide {{ slide }} of {{ total_slides }}: {{ current_slide.title }}</h2>
+    </div>
+    <div style="display:flex; gap:8px;">
+      {% if slide > 1 %}
+      <a href="/deck?slide={{ slide - 1 }}" class="btn btn-ghost btn-sm">← Previous</a>
+      {% endif %}
+      {% if slide < total_slides %}
+      <a href="/deck?slide={{ slide + 1 }}" class="btn btn-primary btn-sm">Next Slide →</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card-hero" style="min-height:280px; display:flex; flex-direction:column; justify-content:space-between;">
+    <div>
+      <div style="font-size:11px; opacity:0.8; text-transform:uppercase; font-weight:800; letter-spacing:0.08em;">
+        {{ current_slide.tag }}
+      </div>
+      <h3 style="font-size:28px; margin:10px 0 12px;">{{ current_slide.heading }}</h3>
+      <p style="font-size:15px; line-height:1.65; opacity:0.95; max-width:740px;">
+        {{ current_slide.body }}
+      </p>
+    </div>
+
+    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:20px;">
+      {% for pt in current_slide.bullets %}
+      <span class="badge-pill badge-glass">{{ pt }}</span>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:6px;">
+    {% for i in range(1, total_slides + 1) %}
+    <a href="/deck?slide={{ i }}" class="btn btn-sm {{ 'btn-primary' if i == slide else 'btn-ghost' }}">Slide {{ i }}</a>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

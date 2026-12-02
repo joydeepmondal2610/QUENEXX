@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  {% if auto_refresh %}
+  <meta http-equiv="refresh" content="{{ auto_refresh }}" />
+  {% endif %}
+  <title>{{ title or 'QUENEXX – Smart Queue Management System' }}</title>
+  <link rel="stylesheet" href="/static/style.css?v=3" />
+</head>
+<body>
+  <!-- Top System Bar -->
+  <div class="top-bar">
+    <div class="top-bar-inner">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+        <span class="badge-pill badge-glass">QUENEXX SMART QUEUE SYSTEM</span>
+        <span>• Digital Campus Services</span>
+        <span>• <strong style="color:#FDE68A;">Max 2 Tokens / Counter / Day (Anti-Spam Protected)</strong></span>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+        <span class="badge-pill badge-dark-glass">
+          <span class="dot {{ 'dot-green' if smtp_status.isConfigured else 'dot-amber' }}"></span>
+          <span>{{ 'SMTP Online' if smtp_status.isConfigured else 'SMTP Standby (.env)' }}</span>
+        </span>
+        {% if user and active_tab not in ('login', 'verify_otp') %}
+        <span class="badge-pill badge-glass">
+          <span>{{ user.name }}{% if user.rollNumber %} ({{ user.rollNumber }}){% endif %}</span>
+          <span style="background:rgba(0,0,0,0.28); padding:1px 6px; border-radius:6px; font-size:10px; text-transform:uppercase;">{{ user.role }}</span>
+        </span>
+        <form method="post" action="/logout" style="display:inline; margin:0;">
+          <button type="submit" class="btn btn-sm" style="background:rgba(239,68,68,0.28); color:#fff; border:1px solid rgba(255,255,255,0.3); padding:3px 10px; font-size:11px;">Log Out</button>
+        </form>
+        {% elif active_tab not in ('login', 'verify_otp') %}
+        <a href="/login" class="badge-pill badge-glass">Sign In / Register</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Header & Navigation (Signed-In Views Only) -->
+  {% if user and active_tab not in ('login', 'verify_otp') %}
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-wrap">
+        <div class="brand-logo">Q</div>
+        <div>
+          <h1 class="brand-title">
+            QUENEXX
+            <span class="brand-tag">{{ 'Python FastAPI + Erlang-C' if user and user.role == 'admin' else 'Python FastAPI Platform' }}</span>
+          </h1>
+          <p class="brand-sub">Smart Queue Management System · Real SMTP Dispatch · SQLite WAL Persistence</p>
+        </div>
+      </div>
+
+      <nav class="nav-strip">
+        <a href="/student" class="nav-link {{ 'active' if active_tab == 'student' else '' }}">
+          Student Portal
+        </a>
+        <a href="/staff" class="nav-link {{ 'active' if active_tab == 'staff' else '' }}">
+          Counter Console
+          {% if waiting_count is defined and waiting_count > 0 %}
+          <span class="nav-count">{{ waiting_count }}</span>
+          {% endif %}
+        </a>
+        <a href="/admin" class="nav-link {{ 'active' if active_tab == 'admin' else '' }}">
+          Head Admin
+        </a>
+        <a href="/tv" class="nav-link {{ 'active' if active_tab == 'tv' else '' }}">
+          TV Signage
+        </a>
+        <a href="/kiosk" class="nav-link {{ 'active' if active_tab == 'kiosk' else '' }}">
+          Walk-in Kiosk
+        </a>
+        {% if user and user.role == 'admin' %}
+        <a href="/analytics" class="nav-link {{ 'active' if active_tab == 'analytics' else '' }}">
+          Erlang-C Model
+        </a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+  {% endif %}
+
+  <!-- Main Page Content -->
+  <main class="main-container">
+    {% if flash_success %}
+    <div class="alert alert-success">{{ flash_success }}</div>
+    {% endif %}
+    {% if flash_error %}
+    <div class="alert alert-error">{{ flash_error }}</div>
+    {% endif %}
+    {% if flash_warning %}
+    <div class="alert alert-warning">{{ flash_warning }}</div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <strong>QUENEXX – Smart Queue Management System</strong> • Anti-Spam Protected (2 Tokens/Counter/Day)
+      </div>
+      <div>
+        Backend: <strong>Python FastAPI</strong> • Database: <strong>SQLite (WAL)</strong>{% if user and user.role == 'admin' %} • Math: <strong>Erlang-C (M/M/c)</strong>{% endif %} • Email: <strong>smtplib</strong>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

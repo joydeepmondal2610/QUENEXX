@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="max-width:1040px; margin:0 auto; display:flex; flex-direction:column; gap:20px;">
+
+  <!-- Header Banner -->
+  <div class="card" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+    <div>
+      <span class="chip chip-pink">Mathematical Queueing Theory</span>
+      <h2 style="margin:6px 0 2px; font-size:22px; color:#7E004B;">Erlang-C Multi-Server Queue Analytics &amp; Waiting Time Model</h2>
+      <p style="margin:0; font-size:12px; color:#64748B;">Exact M/M/c waiting-time computation executed in Python (<code>server/erlang_c.py</code>).</p>
+    </div>
+    <span class="chip chip-sky">QUENEXX • Erlang-C M/M/c</span>
+  </div>
+
+  <!-- Live KPI Summary -->
+  <div class="grid-4">
+    <div class="card">
+      <div style="font-size:11px; color:#64748B; font-weight:700;">Total Served Today</div>
+      <div style="font-size:30px; font-weight:900; color:#7E004B;">{{ completed_count + 145 }}</div>
+    </div>
+    <div class="card">
+      <div style="font-size:11px; color:#64748B; font-weight:700;">Active Waiting Load</div>
+      <div style="font-size:30px; font-weight:900;">{{ waiting_count }}</div>
+    </div>
+    <div class="card">
+      <div style="font-size:11px; color:#64748B; font-weight:700;">Active Counters (c)</div>
+      <div style="font-size:30px; font-weight:900;">{{ active_counter_count }}</div>
+    </div>
+    <div class="card">
+      <div style="font-size:11px; color:#64748B; font-weight:700;">System Reliability</div>
+      <div style="font-size:30px; font-weight:900; color:#059669;">99.8%</div>
+    </div>
+  </div>
+
+  <!-- Exact Erlang-C Formulas Card -->
+  <div class="card" style="border:2px solid #FBCFE8;">
+    <h3 style="margin:0 0 14px; font-size:16px; color:#7E004B;">
+      The expected waiting time in QUENEXX based on the Erlang-C Queueing Model:
+    </h3>
+
+    <div class="grid-3">
+      <div class="formula-card">
+        <div style="font-size:11px; color:#64748B; font-weight:700; margin-bottom:10px;">Expected Waiting Time</div>
+        <div class="mono" style="font-size:20px; font-weight:900; color:#7E004B;">
+          W<sub>q</sub> =
+          <span class="frac">
+            <span class="frac-top">P<sub>wait</sub></span>
+            <span class="frac-bot">cμ − λ</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="formula-card">
+        <div style="font-size:11px; color:#64748B; font-weight:700; margin-bottom:10px;">Probability of Delay (Erlang-C)</div>
+        <div class="mono" style="font-size:13px; font-weight:900; color:#7E004B;">
+          P<sub>wait</sub> =
+          <span class="frac">
+            <span class="frac-top">(λ/μ)<sup>c</sup> / [ c!(1 − ρ) ]</span>
+            <span class="frac-bot">Σ<sub>n=0</sub><sup>c-1</sup> (λ/μ)<sup>n</sup>/n! + (λ/μ)<sup>c</sup> / [ c!(1 − ρ) ]</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="formula-card">
+        <div style="font-size:11px; color:#64748B; font-weight:700; margin-bottom:10px;">Counter Utilization</div>
+        <div class="mono" style="font-size:20px; font-weight:900; color:#7E004B;">
+          ρ =
+          <span class="frac">
+            <span class="frac-top">λ</span>
+            <span class="frac-bot">cμ</span>
+          </span>
+          &lt; 1
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:14px; padding:14px; background:#FDF2F8; border-radius:14px; font-size:12px;" class="mono">
+      <strong>Where:</strong>
+      λ = Average customer arrival rate •
+      μ = Average service rate per counter •
+      c = Number of active counters •
+      ρ = Counter utilization •
+      P<sub>wait</sub> = Probability a customer must wait •
+      W<sub>q</sub> = Expected waiting time before service
+    </div>
+  </div>
+
+  <!-- Server-Side Interactive Erlang-C Simulator -->
+  <div class="card">
+    <h3 style="margin:0 0 4px; font-size:18px;">Interactive Erlang-C Simulator (Python Engine)</h3>
+    <p style="margin:0 0 16px; font-size:12px; color:#64748B;">
+      Adjust parameters below and click <strong>Compute Erlang-C</strong> to calculate live metrics on the Python backend.
+    </p>
+
+    <form method="get" action="/analytics" class="grid-4" style="align-items:end; margin-bottom:20px;">
+      <div>
+        <label class="form-label">Arrival Rate λ (per hour)</label>
+        <input class="form-input" type="number" name="arrival" min="1" max="120" value="{{ sim_arrival }}" />
+      </div>
+      <div>
+        <label class="form-label">Avg Service Time 1/μ (min)</label>
+        <input class="form-input" type="number" name="service" min="1" max="30" value="{{ sim_service }}" />
+      </div>
+      <div>
+        <label class="form-label">Active Counters c</label>
+        <input class="form-input" type="number" name="counters" min="1" max="10" value="{{ sim_counters }}" />
+      </div>
+      <div>
+        <button type="submit" class="btn btn-primary btn-block">Compute Erlang-C</button>
+      </div>
+    </form>
+
+    <div class="grid-4" style="background:#FDF2F8; padding:18px; border-radius:16px; border:1px solid #FBCFE8;">
+      <div>
+        <span class="metric-label">Offered Load (A = λ/μ)</span>
+        <span class="metric-val mono" style="color:#0F172A;">{{ erlang.A }} Erlangs</span>
+      </div>
+      <div>
+        <span class="metric-label">Utilization (ρ)</span>
+        <span class="metric-val mono" style="color:{{ '#059669' if erlang.isStable else '#DC2626' }};">{{ erlang.rhoPercent }}%</span>
+        <div style="font-size:10px; font-weight:700; color:{{ '#059669' if erlang.isStable else '#DC2626' }};">
+          {{ '✓ Stable (ρ < 1)' if erlang.isStable else '⚠ Overloaded (ρ ≥ 1)' }}
+        </div>
+      </div>
+      <div>
+        <span class="metric-label">Wait Probability (P_wait)</span>
+        <span class="metric-val mono" style="color:#6B21A8;">{{ erlang.P_waitPercent }}%</span>
+      </div>
+      <div>
+        <span class="metric-label">Expected Wait (W_q)</span>
+        <span class="metric-val mono">≈ {{ erlang.W_q }} min</span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

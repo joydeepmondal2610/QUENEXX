@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="max-width:960px; margin:0 auto; display:flex; flex-direction:column; gap:20px;">
+  <div class="card no-print" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+    <div>
+      <span class="chip chip-pink">Self-Service Touchscreen Kiosk</span>
+      <h2 style="margin:6px 0 2px; font-size:22px; color:#7E004B;">Walk-in Token Dispenser</h2>
+      <p style="margin:0; font-size:12px; color:#64748B;">
+        For walk-in students &amp; visitors without smartphones. Select a campus service below to generate a printable slip.
+      </p>
+    </div>
+  </div>
+
+  <div class="grid-sidebar">
+    <!-- Department Touch Buttons -->
+    <div class="card no-print">
+      <h3 style="margin:0 0 14px; font-size:14px; text-transform:uppercase; color:#475569;">Touch a Department to Dispense Slip</h3>
+      <form method="post" action="/kiosk/issue">
+        <div style="background:#FFFBEB; border:1px solid #FDE68A; border-radius:12px; padding:10px 14px; margin-bottom:14px;">
+          <label style="font-size:12px; font-weight:800; color:#92400E; display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input type="checkbox" name="isPriority" value="1" />
+            <span>Senior Citizen / Differently-Abled / Medical Priority Lane</span>
+          </label>
+        </div>
+
+        <div class="grid-2">
+          {% for s in services %}
+          <button type="submit" name="serviceId" value="{{ s.id }}" class="btn btn-ghost" style="flex-direction:column; align-items:flex-start; padding:16px; text-align:left; background:#FFFFFF; border:1px solid #CBD5E1;">
+            <div style="display:flex; width:100%; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <strong style="color:#7E004B; font-size:14px;">{{ s.name }}</strong>
+              <span class="chip chip-pink">{{ s.waitingCount }} in line</span>
+            </div>
+            <span style="font-size:11px; color:#64748B; font-weight:500;">{{ s.department }} • ~{{ s.avgServiceTimeMinutes }} min/person</span>
+          </button>
+          {% endfor %}
+        </div>
+      </form>
+    </div>
+
+    <!-- Printable Thermal Slip Preview -->
+    <div class="card print-slip" style="text-align:center;">
+      <div class="mono" style="font-size:11px; color:#64748B; font-weight:700;">THERMAL SLIP PREVIEW</div>
+      <h4 style="margin:4px 0 14px; color:#7E004B;">QUENEXX • SMART CAMPUS</h4>
+
+      {% if issued_slip %}
+      <div style="border-top:2px dashed #CBD5E1; border-bottom:2px dashed #CBD5E1; padding:18px 8px; margin:10px 0;">
+        <div style="font-size:11px; color:#64748B; text-transform:uppercase;">Token Number</div>
+        <div class="mono" style="font-size:48px; font-weight:900; color:#7E004B; line-height:1.1;">{{ issued_slip.id }}</div>
+        <div style="font-size:13px; font-weight:700; margin-top:8px;">{{ issued_slip.serviceName }}</div>
+        <div style="font-size:12px; color:#475569; margin-top:6px;">
+          Queue Position: <strong>#{{ issued_slip.position }}</strong><br />
+          Est. Wait Time: <strong>≈ {{ issued_slip.waitMinutes }} min</strong>
+        </div>
+        {% if issued_slip.isPriority %}
+        <div style="margin-top:8px;"><span class="chip chip-amber">PRIORITY LANE</span></div>
+        {% endif %}
+      </div>
+      <div class="mono" style="font-size:10px; color:#64748B; margin-top:8px;">
+        Issued: {{ issued_slip.createdAt[:19].replace('T', ' ') }} UTC<br />
+        Press <strong>Ctrl + P</strong> to print this thermal ticket
+      </div>
+      {% else %}
+      <div style="padding:36px 12px; color:#94A3B8; font-size:13px; border:2px dashed #E2E8F0; border-radius:16px;">
+        Select any department on the left to dispense a walk-in queue slip.
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

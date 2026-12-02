@@ -1,0 +1,280 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="display:flex; flex-direction:column; gap:20px;">
+
+  <!-- Counter Console Header & Switcher -->
+  <div class="card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px;">
+    <div>
+      <span class="chip chip-pink">Counter Staff Console</span>
+      <h2 style="margin:6px 0 2px; font-size:22px; color:#7E004B;">Service Desk Command Center</h2>
+      <p style="margin:0; font-size:12px; color:#64748B;">
+        Grace Time for {{ active_counter.name }}: <strong>{{ active_counter.graceTimeSeconds or 120 }}s</strong> (Final 10% auto-recall at ≤ {{ ((active_counter.graceTimeSeconds or 120) * 0.10) | round(0, 'ceil') | int }}s).
+      </p>
+    </div>
+
+    <div style="display:flex; flex-wrap:wrap; gap:6px; background:#F1F5F9; padding:6px; border-radius:14px;">
+      {% for c in counters %}
+      <a href="/staff?counter={{ c.id }}" class="nav-link {{ 'active' if active_counter.id == c.id else '' }}">
+        <span class="dot {{ 'dot-green' if c.status == 'active' else ('dot-red' if c.status == 'on_break' else 'dot-amber') }}"></span>
+        <span>{{ c.name }}{% if c.status == 'on_break' %} (Break){% endif %}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if active_counter.status == 'on_break' %}
+  <div class="alert alert-warning" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+    <div>
+      <strong>☕ {{ active_counter.name }} is currently ON BREAK.</strong> Students see this counter as on break and new calls are paused.
+    </div>
+    <form method="post" action="/staff/break" style="margin:0;">
+      <input type="hidden" name="counterId" value="{{ active_counter.id }}" />
+      <button type="submit" class="btn btn-emerald btn-sm">▶ Resume from Break</button>
+    </form>
+  </div>
+  {% endif %}
+
+  <div class="grid-sidebar">
+    <!-- Left Column: Active Counter Controls -->
+    <div style="display:flex; flex-direction:column; gap:18px;">
+      <div class="card">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; padding-bottom:16px; border-bottom:1px solid #F1F5F9;">
+          <div>
+            <h3 style="margin:0; font-size:20px; color:#0F172A;">
+              {{ active_counter.name }} · {{ active_counter.label }}
+              <span class="chip {{ 'chip-green' if active_counter.status == 'active' else ('chip-orange' if active_counter.status == 'on_break' else 'chip-amber') }}" style="margin-left:6px;">
+                {{ 'ON BREAK' if active_counter.status == 'on_break' else active_counter.status }}
+              </span>
+            </h3>
+            <p style="margin:4px 0 0; font-size:12px; color:#64748B;">
+              Operator: <strong>{{ active_counter.staffName or user.name }}</strong> • Services: {{ active_counter.serviceIds | join(', ') }}
+            </p>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <!-- ON BREAK Toggle Button -->
+            <form method="post" action="/staff/break" style="margin:0;">
+              <input type="hidden" name="counterId" value="{{ active_counter.id }}" />
+              <button type="submit" class="btn btn-sm {{ 'btn-emerald' if active_counter.status == 'on_break' else 'btn-amber' }}">
+                {{ '▶ Resume from Break' if active_counter.status == 'on_break' else '☕ Go On Break' }}
+              </button>
+            </form>
+
+            <!-- Pause / Resume Button -->
+            <form method="post" action="/staff/toggle-counter" style="margin:0;">
+              <input type="hidden" name="counterId" value="{{ active_counter.id }}" />
+              <button type="submit" class="btn btn-sm btn-ghost">
+                {{ 'Pause Desk' if active_counter.status == 'active' else 'Set Active' }}
+              </button>
+            </form>
+          </div>
+        </div>
+
+        {% if active_token %}
+        <div class="{{ 'urgent-blink-card' if grace_info.isCritical else '' }}" style="margin-top:18px; padding:20px; border-radius:20px; background:{{ '#DC2626' if grace_info.isCritical else 'linear-gradient(135deg, #FDF2F8 0%, #FFFFFF 100%)' }}; border:1px solid #FBCFE8;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            {% if active_token.status == 'called' %}
+              {% if grace_info.isCritical %}
+              <span class="chip" style="background:#FFFFFF; color:#B91C1C;">🚨 FINAL 10% GRACE — AUTO-RECALLING (#{{ active_token.calledCount }})</span>
+              {% else %}
+              <span class="chip chip-sky">TOKEN CALLED — WAITING FOR ARRIVAL</span>
+              {% endif %}
+            {% else %}
+              <span class="chip chip-green">CURRENTLY SERVING AT COUNTER</span>
+            {% endif %}
+
+            {% if active_token.status == 'called' %}
+            <span class="chip mono" style="background:{{ '#FEF3C7' if grace_info.isCritical else '#FCE7F3' }}; color:{{ '#991B1B' if grace_info.isCritical else '#7E004B' }}; font-size:12px;">
+              ⏱ Grace Left: {{ grace_info.formattedCountdown }} / {{ grace_info.totalSeconds }}s
+            </span>
+            {% endif %}
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px;">
+            <div>
+              <div style="font-size:52px; font-weight:900; color:{{ '#FFFFFF' if grace_info.isCritical else '#7E004B' }}; line-height:1;">{{ active_token.id }}</div>
+              <div style="font-size:15px; font-weight:800; margin-top:6px;">
+                {{ active_token.studentName }}{% if active_token.rollNumber %} ({{ active_token.rollNumber }}){% endif %}
+              </div>
+              <div class="mono" style="font-size:12px; opacity:0.85;">
+                {{ active_token.studentEmail or 'Walk-in' }} • Service: {{ active_token.serviceId }} • Calls: {{ active_token.calledCount }}
+              </div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <form method="post" action="/staff/recall" style="margin:0;">
+                <input type="hidden" name="tokenId" value="{{ active_token.id }}" />
+                <input type="hidden" name="counterId" value="{{ active_counter.id }}" />
+                <button type="submit" class="btn btn-ghost btn-sm" style="border-color:#FBCFE8; color:#7E004B; background:#FCE7F3;">
+                  🔔 Manual Recall &amp; Shout
+                </button>
+              </form>
+
+              <form method="post" action="/staff/test-sound" style="margin:0;">
+                <input type="hidden" name="counterId" value="{{ active_counter.id }}" />
+                <input type="hidden" name="tokenId" value="{{ active_token.id }}" />
+                <input type="hidden" name="counterName" value="{{ active_counter.name }}" />
+                <input type="hidden" name="urgent" value="{{ '1' if grace_info.isCritical else '0' }}" />
+                <button type="submit" class="btn btn-ghost btn-sm" style="border-color:#BAE6FD; color:#075985; background:#F0F9FF;">
+                  🔊 Replay Voice Call
+                </button>
+              </form>
+            </div>
+          </div>
+
+          {% if active_token.status == 'called' %}
+          <div style="margin-top:12px; padding:10px 14px; border-radius:12px; background:rgba(255,255,255,0.9); border:1px solid #E2E8F0; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+            <span style="font-size:12px; font-weight:800; color:#7E004B;">
+              🔊 Voice Call Audio ({{ active_token.id }} → {{ active_counter.name }})
+            </span>
+            <audio controls {{ 'autoplay' if (allow_browser_autoplay and grace_info.isFreshCall) else '' }} preload="{{ 'auto' if allow_browser_autoplay else 'none' }}" style="height:30px;">
+              <source src="/audio/announce.wav?token={{ active_token.id | urlencode }}&counter={{ active_counter.name | urlencode }}&urgent={{ 1 if grace_info.isCritical else 0 }}&v={{ active_token.calledCount }}-{{ active_token.calledAt }}" type="audio/wav" />
+            </audio>
+          </div>
+
+          <!-- Primary Post-Call Actions: Student Arrived comes right after calling -->
+          <div class="grid-2" style="margin-top:16px; gap:10px;">
+            <form method="post" action="/staff/start-serving" style="margin:0;">
+              <input type="hidden" name="counterId" value="{{ active_counter.id }}" />
+              <input type="hidden" name="tokenId" value="{{ active_token.id }}" />
+              <button type="submit" class="btn btn-emerald btn-block" style="padding:13px 16px; font-size:14px;">
+                ✓ Student Arrived (Start Serving)
+              </button>
+            </form>
+
+            <form method="post" action="/staff/skip" style="margin:0;">
+              <input type="hidden" name="counterId" value="{{ active_counter.id }}" />
+              <input type="hidden" name="tokenId" value="{{ active_token.id }}" />
+              <button type="submit" class="btn btn-amber btn-block" style="padding:13px 16px; font-size:14px;">
+                Skip (No-Show)
+              </button>
+            </form>
+          </div>
+          {% else %}
+          <!-- Serving Actions once student has arrived -->
+          <div class="grid-3" style="margin-top:18px; gap:10px;">
+            <form method="post" action="/staff/call-next" style="margin:0;">
+              <input type="hidden" name="counterId" value="{{ active_counter.id }}" />
+              <button type="submit" class="btn btn-emerald btn-block" {{ 'disabled' if active_counter.status != 'active' else '' }}>✓ Complete &amp; Call Next</button>
+            </form>
+
+            <form method="post" action="/staff/complete" style="margin:0;">
+              <input type="hidden" name="counterId" value="{{ active_counter.id }}" />
+              <input type="hidden" name="tokenId" value="{{ active_token.id }}" />
+              <button type="submit" class="btn btn-sky btn-block">Mark Complete</button>
+            </form>
+
+            <form method="post" action="/staff/skip" style="margin:0;">
+              <input type="hidden" name="counterId" value="{{ active_counter.id }}" />
+              <input type="hidden" name="tokenId" value="{{ active_token.id }}" />
+              <button type="submit" class="btn btn-amber btn-block">Skip (No-Show)</button>
+            </form>
+          </div>
+          {% endif %}
+        </div>
+        {% else %}
+        <div style="margin-top:18px; padding:34px 20px; border:2px dashed #CBD5E1; border-radius:20px; text-align:center; background:#F8FAFC;">
+          <h4 style="margin:0 0 6px; font-size:16px;">
+            {{ 'Counter is On Break ☕' if active_counter.status == 'on_break' else 'Counter is Currently Idle' }}
+          </h4>
+          <p style="margin:0 0 16px; font-size:12px; color:#64748B;">
+            {{ waiting_tokens | length }} student(s) currently waiting for {{ active_counter.name }}.
+          </p>
+          <form method="post" action="/staff/call-next" style="margin:0;">
+            <input type="hidden" name="counterId" value="{{ active_counter.id }}" />
+            <button type="submit" class="btn btn-primary" {{ 'disabled' if (waiting_tokens | length == 0 or active_counter.status != 'active') else '' }}>
+              Call Next Token (Starts {{ active_counter.graceTimeSeconds or 120 }}s Grace &amp; Emails) →
+            </button>
+          </form>
+        </div>
+        {% endif %}
+
+        <div style="margin-top:16px; display:flex; justify-content:space-between; align-items:center; font-size:12px; color:#64748B;">
+          <span>Total Served Today at {{ active_counter.name }}: <strong style="color:#7E004B; font-size:14px;">{{ active_counter.totalServedToday }}</strong></span>
+        </div>
+      </div>
+
+      <!-- Issue Walk-In Token From Desk -->
+      <div class="card">
+        <h4 style="margin:0 0 12px; font-size:14px; color:#7E004B;">+ Issue Walk-in Token from Counter</h4>
+        <form method="post" action="/staff/walkin-token" class="grid-2" style="gap:10px;">
+          <input type="hidden" name="counterId" value="{{ active_counter.id }}" />
+          <div>
+            <label class="form-label">Student Name *</label>
+            <input class="form-input" type="text" name="studentName" required placeholder="e.g. Ramesh Chandra" />
+          </div>
+          <div>
+            <label class="form-label">Student Email (Optional)</label>
+            <input class="form-input" type="email" name="studentEmail" placeholder="student@campus.edu" />
+          </div>
+          <div>
+            <label class="form-label">Service</label>
+            <select class="form-select" name="serviceId">
+              {% for svc in services %}
+              <option value="{{ svc.id }}">{{ svc.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div style="display:flex; align-items:flex-end; gap:10px;">
+            <label style="font-size:12px; font-weight:700; display:flex; align-items:center; gap:6px; margin-bottom:10px;">
+              <input type="checkbox" name="isPriority" value="1" /> Priority
+            </label>
+            <button type="submit" class="btn btn-primary btn-block">Issue Token</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Right Column: Waiting Queue & Recent History -->
+    <div style="display:flex; flex-direction:column; gap:18px;">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h4 style="margin:0; font-size:15px;">Waiting Queue</h4>
+          <span class="chip chip-pink">{{ waiting_tokens | length }} waiting</span>
+        </div>
+
+        {% if waiting_tokens %}
+        <div style="display:flex; flex-direction:column; gap:8px; max-height:420px; overflow-y:auto;">
+          {% for t in waiting_tokens %}
+          <div style="padding:10px 12px; border-radius:14px; border:1px solid {{ '#7E004B' if loop.index == 1 else '#E2E8F0' }}; background:{{ '#FDF2F8' if loop.index == 1 else '#FFFFFF' }}; display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span class="chip {{ 'chip-pink' if loop.index == 1 else 'chip-sky' }}">#{{ loop.index }}</span>
+                <strong class="mono">{{ t.id }}</strong>
+                {% if t.isPriority %}<span class="chip chip-amber">PRIORITY</span>{% endif %}
+              </div>
+              <div style="font-size:11px; color:#64748B; margin-top:2px;">{{ t.studentName }}</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="mono" style="font-size:11px; font-weight:700;">≈ {{ t.estimatedWaitMinutes }} min</div>
+              {% if loop.index == 1 %}
+              <div style="font-size:10px; color:#9B175B; font-weight:800;">Next in Line</div>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p style="font-size:12px; color:#94A3B8; text-align:center; padding:18px 0;">No students waiting for this counter.</p>
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <h4 style="margin:0 0 10px; font-size:13px; color:#475569; text-transform:uppercase;">Recently Processed</h4>
+        {% if history_tokens %}
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          {% for t in history_tokens %}
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:#F8FAFC; border-radius:10px; font-size:12px;">
+            <div><strong class="mono" style="color:#7E004B;">{{ t.id }}</strong> • {{ t.studentName }}</div>
+            <span class="chip {{ 'chip-green' if t.status == 'completed' else 'chip-amber' }}">{{ t.status }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p style="font-size:12px; color:#94A3B8;">No completed tokens yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

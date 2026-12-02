@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="max-width:980px; margin:0 auto; display:flex; flex-direction:column; gap:20px;">
+
+  <!-- Student Welcome Banner -->
+  <div class="card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+    <div>
+      <span class="chip chip-pink">QUENEXX Student Dashboard</span>
+      <h2 style="margin:6px 0 2px; font-size:22px; color:#7E004B;">Welcome, {{ user.name }}</h2>
+      <p style="margin:0; font-size:12px; color:#64748B;">
+        {{ user.email }}{% if user.rollNumber %} • Roll No: <strong class="mono">{{ user.rollNumber }}</strong>{% endif %} • Daily Limit: <strong>{{ daily_limit }} tokens / counter / day</strong>
+      </p>
+    </div>
+    <div style="display:flex; gap:8px;">
+      {% if active_token %}
+      <a href="/student?mode={{ 'book' if mode != 'book' else 'view' }}" class="btn btn-primary btn-sm">
+        {{ 'View Active Token' if mode == 'book' else '+ Issue New Token' }}
+      </a>
+      {% endif %}
+      <a href="/student" class="btn btn-ghost btn-sm">Refresh Queue</a>
+    </div>
+  </div>
+
+  {% if mode == 'book' or not active_token %}
+  <!-- BOOKING / TOKEN GENERATION FORM -->
+  <div class="grid-sidebar">
+    <div class="card">
+      <span class="chip chip-pink">Generate Virtual Token</span>
+      <h3 style="margin:8px 0 4px; color:#7E004B; font-size:20px;">Select Campus Department &amp; Service</h3>
+      <p style="margin:0 0 18px; font-size:12px; color:#64748B;">
+        To prevent spamming and phishing, each student is limited to <strong>{{ daily_limit }} tokens per counter per day</strong>.
+      </p>
+
+      <form method="post" action="/student/generate-token">
+        <div class="form-group">
+          <label class="form-label">Department / Service *</label>
+          <select class="form-select" name="serviceId" required>
+            {% for svc in services %}
+            <option value="{{ svc.id }}" {{ 'selected' if selected_service_id == svc.id else '' }}>
+              {{ svc.name }} • {{ svc.usedToday }}/{{ svc.dailyLimit }} used today • {{ svc.waitingCount }} waiting (~{{ svc.avgServiceTimeMinutes }}m)
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="grid-3" style="gap:10px;">
+          <div class="form-group">
+            <label class="form-label">Student Name (Verified)</label>
+            <input class="form-input" type="text" value="{{ user.name }}" readonly style="background:#F8FAFC;" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Roll Number (Verified)</label>
+            <input class="form-input mono" type="text" value="{{ user.rollNumber or 'N/A' }}" readonly style="background:#F8FAFC;" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email (Verified SMTP)</label>
+            <input class="form-input" type="email" value="{{ user.email }}" readonly style="background:#F8FAFC;" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Mobile Phone Number</label>
+          <input class="form-input mono" type="tel" name="phone" value="{{ user.phone or '' }}" placeholder="+91-9876543210" />
+        </div>
+
+        <div style="background:#FFFBEB; border:1px solid #FDE68A; border-radius:14px; padding:12px; margin-bottom:16px;">
+          <label style="display:flex; align-items:flex-start; gap:8px; font-size:12px; font-weight:700; color:#92400E; cursor:pointer;">
+            <input type="checkbox" name="isPriority" value="1" style="margin-top:3px;" />
+            <span>Priority Lane Access (Elderly / Differently-Abled / Medical Emergency)</span>
+          </label>
+          <div style="margin-top:8px;">
+            <select class="form-select" name="priorityReason">
+              <option value="Differently-Abled / Mobility Need">Differently-Abled / Mobility Need</option>
+              <option value="Senior Citizen / Guardian">Senior Citizen / Guardian</option>
+              <option value="Campus Clinic Acute Emergency">Campus Health Clinic Urgent</option>
+              <option value="Faculty / Official Delegation">Faculty &amp; Official Clearance</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Generate Virtual Token &amp; Send Email</button>
+      </form>
+
+      <!-- Daily Quota Summary Grid -->
+      <div style="margin-top:20px; padding-top:16px; border-top:1px solid #F1F5F9;">
+        <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#64748B; margin-bottom:10px;">
+          Your Daily Counter Quota ({{ daily_limit }} Max / Service / Day)
+        </div>
+        <div class="grid-3" style="gap:8px;">
+          {% for svc in services %}
+          <div style="padding:10px; border:1px solid #E2E8F0; border-radius:12px; background:#F8FAFC;">
+            <div style="font-size:11px; font-weight:700; color:#0F172A;">{{ svc.department }}</div>
+            <div style="font-size:11px; margin-top:4px;">
+              <span class="chip {{ 'chip-red' if svc.remainingToday == 0 else 'chip-green' }}">
+                {{ svc.usedToday }}/{{ svc.dailyLimit }} used
+              </span>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Counters Overview -->
+    <div class="card">
+      <h3 style="margin:0 0 12px; font-size:15px; color:#0F172A;">Available Campus Counters</h3>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        {% for c in counters %}
+        <div style="padding:12px; border:1px solid #E2E8F0; border-radius:14px; background:#F8FAFC;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:13px;">{{ c.name }}</strong>
+            <span class="chip {{ 'chip-green' if c.status == 'active' else 'chip-amber' }}">{{ c.status }}</span>
+          </div>
+          <div style="font-size:11px; color:#64748B; margin-top:2px;">{{ c.label }}</div>
+          <div style="font-size:11px; margin-top:6px;">
+            Now Serving: <strong class="mono" style="color:#7E004B;">{{ c.currentTokenId or 'Idle' }}</strong>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  {% else %}
+  <!-- ACTIVE TOKEN CARD -->
+  <div class="grid-sidebar">
+    <div>
+      {% if active_token.status == 'called' %}
+        {% if grace_info.isCritical %}
+        <div class="alert alert-error urgent-blink-card" style="text-align:center;">
+          🚨 <strong>FINAL 10% GRACE TIME REMAINING ({{ grace_info.formattedCountdown }} left)!</strong><br />
+          URGENT RECALL #{{ active_token.calledCount }} — Report IMMEDIATELY to
+          <strong>{{ assigned_counter.name if assigned_counter else 'Assigned Counter' }}</strong>! Fast urgent notification sent to your email.
+        </div>
+        {% else %}
+        <div class="alert alert-success" style="border-width:2px;">
+          <strong>YOUR TURN HAS ARRIVED!</strong> Please proceed immediately to
+          <strong>{{ assigned_counter.name if assigned_counter else 'Assigned Counter' }}</strong>
+          {% if assigned_counter %}({{ assigned_counter.label }}){% endif %}.
+          <span class="chip chip-pink mono" style="margin-left:8px;">⏱ Grace Time: {{ grace_info.formattedCountdown }}</span>
+        </div>
+        {% endif %}
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; background:#FDF2F8; border:1px solid #FBCFE8; border-radius:14px; padding:10px 14px;">
+          <span style="font-size:12px; font-weight:800; color:#7E004B;">
+            🔊 Voice Announcement for {{ active_token.id }}
+          </span>
+          <audio controls preload="none" style="height:30px;">
+            <source src="/audio/announce.wav?token={{ active_token.id | urlencode }}&counter={{ (assigned_counter.name if assigned_counter else 'Counter 1') | urlencode }}&urgent={{ 1 if grace_info.isCritical else 0 }}&v={{ active_token.calledCount }}-{{ active_token.calledAt }}" type="audio/wav" />
+          </audio>
+        </div>
+      {% elif active_token.status == 'serving' %}
+      <div class="alert alert-success" style="border-width:2px;">
+        <strong>NOW BEING SERVED</strong> at <strong>{{ assigned_counter.name if assigned_counter else 'Counter' }}</strong>.
+      </div>
+      {% elif token_pos.isNear %}
+      <div class="alert alert-warning">
+        <strong>Your turn is approaching!</strong> Only {{ token_pos.peopleAhead }} ahead of you. Please move near the counter waiting lounge.
+      </div>
+      {% else %}
+      <div class="alert alert-info">
+        Wait remotely anywhere on campus. You will receive an instant email when your token is called.
+      </div>
+      {% endif %}
+
+      <div class="token-card {{ 'urgent-blink-card' if (active_token.status == 'called' and grace_info.isCritical) else '' }}">
+        <div class="token-card-header">
+          <div>
+            <div class="mono" style="font-size:10px; color:#FBCFE8; font-weight:700;">QUENEXX • SMART QUEUE PASS</div>
+            <div style="font-size:16px; font-weight:800;">{{ active_service.name }}</div>
+          </div>
+          <span class="chip" style="background:rgba(255,255,255,0.2); color:#fff;">{{ active_token.status }}</span>
+        </div>
+
+        <div style="padding:22px; display:flex; flex-direction:column; gap:18px;">
+          <div class="token-display">
+            <div class="mono" style="font-size:11px; font-weight:800; color:#9B175B;">YOUR VIRTUAL TOKEN</div>
+            <div class="token-big">{{ active_token.id }}</div>
+            <div style="font-size:12px; color:#64748B; margin-top:6px;">
+              {{ active_token.studentName }}{% if active_token.rollNumber or user.rollNumber %} • Roll: <strong class="mono">{{ active_token.rollNumber or user.rollNumber }}</strong>{% endif %} • {{ active_token.studentEmail or user.email }}
+            </div>
+            {% if active_token.isPriority %}
+            <div style="margin-top:8px;">
+              <span class="chip chip-amber">⭐ Priority Lane: {{ active_token.priorityReason or 'Special Category' }}</span>
+            </div>
+            {% endif %}
+          </div>
+
+          <div class="grid-3" style="gap:10px;">
+            <div class="metric-box">
+              <span class="metric-label">Position</span>
+              <span class="metric-val">
+                {% if active_token.status in ['serving', 'called'] %}
+                  At Desk
+                {% else %}
+                  #{{ token_pos.position }}
+                {% endif %}
+              </span>
+            </div>
+
+            <div class="metric-box">
+              <span class="metric-label">Est. Waiting Time</span>
+              <span class="metric-val">
+                {{ '0 min' if active_token.status in ['serving', 'called'] else '≈ ' ~ erlang_wait.minutes ~ ' min' }}
+              </span>
+            </div>
+
+            <div class="metric-box">
+              <span class="metric-label">Now Serving</span>
+              <span class="metric-val" style="color:#0F172A;">{{ now_serving_id }}</span>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            {% if active_token.status == 'waiting' %}
+            <form method="post" action="/student/cancel-token" style="flex:1; margin:0;">
+              <input type="hidden" name="tokenId" value="{{ active_token.id }}" />
+              <button type="submit" class="btn btn-danger btn-block">Cancel Token (SMTP Email)</button>
+            </form>
+            {% endif %}
+            <a href="/student?mode=book" class="btn btn-ghost" style="flex:1;">Issue Another Token</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Counters & Daily Quotas Sidebar -->
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <div class="card">
+        <h3 style="margin:0 0 12px; font-size:15px;">Live Counter Status</h3>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          {% for c in counters %}
+          <div style="padding:10px 12px; border:1px solid #E2E8F0; border-radius:12px; display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <strong style="font-size:12px;">{{ c.name }}</strong>
+              <span class="chip {{ 'chip-green' if c.status == 'active' else ('chip-orange' if c.status == 'on_break' else 'chip-amber') }}" style="margin-left:4px;">
+                {{ 'ON BREAK' if c.status == 'on_break' else c.status }}
+              </span>
+              <div style="font-size:11px; color:#64748B;">{{ c.label }}</div>
+            </div>
+            <strong class="mono" style="color:#7E004B; font-size:13px;">{{ 'BREAK' if c.status == 'on_break' else (c.currentTokenId or 'Idle') }}</strong>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 10px; font-size:14px;">Daily Token Quota ({{ daily_limit }}/Counter)</h3>
+        <div style="display:flex; flex-direction:column; gap:6px; font-size:12px;">
+          {% for svc in services %}
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #F1F5F9;">
+            <span>{{ svc.department }}</span>
+            <span class="chip {{ 'chip-red' if svc.remainingToday == 0 else 'chip-green' }}">{{ svc.usedToday }}/{{ svc.dailyLimit }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Token History -->
+  <div class="card">
+    <h3 style="margin:0 0 12px; font-size:16px; color:#0F172A;">Your Token History</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Token #</th>
+            <th>Service</th>
+            <th>Counter</th>
+            <th>Est. Wait</th>
+            <th>Status</th>
+            <th>Issued At</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if token_history %}
+            {% for t in token_history %}
+            <tr>
+              <td class="mono"><strong>{{ t.id }}</strong></td>
+              <td>{{ t.serviceId }}</td>
+              <td>{{ t.counterId or '—' }}</td>
+              <td class="mono">≈ {{ t.estimatedWaitMinutes }} min</td>
+              <td>
+                <span class="chip {{ 'chip-green' if t.status in ['serving','completed'] else ('chip-amber' if t.status == 'waiting' else 'chip-red') }}">
+                  {{ t.status }}
+                </span>
+              </td>
+              <td class="mono" style="color:#64748B;">{{ t.createdAt[:19].replace('T', ' ') }}</td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr><td colspan="6" style="text-align:center; color:#94A3B8;">No tokens issued yet for {{ user.email }}.</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

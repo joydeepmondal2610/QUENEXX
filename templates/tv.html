@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="tv-board" style="display:flex; flex-direction:column; gap:20px;">
+  <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; border-bottom:1px solid #334155; padding-bottom:16px;">
+    <div>
+      <span class="chip" style="background:#831843; color:#FBCFE8;">PUBLIC DISPLAY BOARD • AUTO-SYNC (5s)</span>
+      <h2 style="margin:6px 0 2px; font-size:26px;">Campus Main Lobby &amp; Counter Hall</h2>
+      <p style="margin:0; font-size:12px; color:#94A3B8;">Live Token Board powered by Python FastAPI &amp; SQLite</p>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+      {% if tv_audio_counter %}
+      {% set tv_tok = tv_audio_counter.activeTokenObj %}
+      <div style="display:flex; align-items:center; gap:8px; background:#0F172A; border:1px solid #334155; padding:6px 10px; border-radius:12px;">
+        <span style="font-size:11px; font-weight:800; color:{{ '#FCA5A5' if tv_tok.graceInfo.isCritical else '#34D399' }};">
+          🔊 {{ 'URGENT CALL' if tv_tok.graceInfo.isCritical else 'ANNOUNCING' }}: {{ tv_tok.id }} → {{ tv_audio_counter.name }}
+        </span>
+        <audio controls {{ 'autoplay' if (allow_browser_autoplay and tv_tok.graceInfo.isFreshCall) else '' }} preload="{{ 'auto' if allow_browser_autoplay else 'none' }}" style="height:28px; max-width:210px;">
+          <source src="/audio/announce.wav?token={{ tv_tok.id | urlencode }}&counter={{ tv_audio_counter.name | urlencode }}&urgent={{ 1 if tv_tok.graceInfo.isCritical else 0 }}&v={{ tv_tok.calledCount }}-{{ tv_tok.calledAt }}" type="audio/wav" />
+        </audio>
+      </div>
+      {% else %}
+      <span class="chip" style="background:#0F172A; color:#94A3B8; border:1px solid #334155;">🔊 Audio Announcer Standby (Auto-plays on Call)</span>
+      {% endif %}
+      <a href="/tv" class="btn btn-sm" style="background:#334155; color:#FFFFFF;">↻ Refresh Now</a>
+    </div>
+  </div>
+
+  <!-- Now Serving Counter Cards -->
+  <div class="grid-4">
+    {% for c in counters %}
+    {% set is_urgent_blink = c.activeTokenObj and c.activeTokenObj.graceInfo and c.activeTokenObj.graceInfo.isCritical %}
+    <div class="tv-counter-card {{ 'urgent-blink-tv' if is_urgent_blink else ('active-call' if c.currentTokenId else '') }}">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <span style="font-size:13px; font-weight:800; color:#F9A8D4;">{{ c.name }}</span>
+        <span class="chip {{ 'chip-green' if c.status == 'active' else ('chip-orange' if c.status == 'on_break' else 'chip-amber') }}">
+          {{ 'ON BREAK' if c.status == 'on_break' else c.status }}
+        </span>
+      </div>
+      <div style="font-size:11px; color:#94A3B8; margin-bottom:14px;">{{ c.label }}</div>
+
+      <div style="background:#0F172A; border-radius:14px; padding:18px; text-align:center; border:1px solid #334155;">
+        {% if c.status == 'on_break' %}
+          <div class="mono" style="font-size:10px; color:#FDBA74;">COUNTER STATUS</div>
+          <div class="mono" style="font-size:26px; font-weight:900; color:#FB923C; line-height:1.25; margin-top:6px;">
+            ON BREAK ☕
+          </div>
+        {% else %}
+          <div class="mono" style="font-size:10px; color:{{ '#FCA5A5' if is_urgent_blink else '#94A3B8' }};">
+            {{ '🚨 FINAL RECALL #' ~ c.activeTokenObj.calledCount ~ ' (' ~ c.activeTokenObj.graceInfo.formattedCountdown ~ ')' if is_urgent_blink else 'NOW SERVING' }}
+          </div>
+          <div class="mono" style="font-size:40px; font-weight:900; color:{{ '#FDE047' if is_urgent_blink else ('#34D399' if c.currentTokenId else '#475569') }}; line-height:1.15; margin-top:4px;">
+            {{ c.currentTokenId or 'IDLE' }}
+          </div>
+        {% endif %}
+      </div>
+
+      <div style="font-size:11px; color:#CBD5E1; margin-top:10px; text-align:center;">
+        {{ 'Counter staff on break' if c.status == 'on_break' else (c.activeTokenObj.studentName if c.activeTokenObj else 'Ready for next student') }}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Up Next Queue -->
+  <div style="background:#1E293B; border-radius:18px; padding:18px; border:1px solid #334155;">
+    <div style="font-size:12px; font-weight:800; text-transform:uppercase; color:#F9A8D4; margin-bottom:12px;">
+      Up Next in Virtual Queue
+    </div>
+    {% if upcoming_tokens %}
+    <div class="grid-4" style="gap:10px;">
+      {% for t in upcoming_tokens %}
+      <div style="background:#0F172A; border:1px solid #334155; border-radius:12px; padding:12px; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div class="mono" style="font-size:18px; font-weight:900; color:#FFFFFF;">{{ t.id }}</div>
+          <div style="font-size:11px; color:#94A3B8;">{{ t.studentName }}</div>
+        </div>
+        <span class="chip chip-amber">≈ {{ t.estimatedWaitMinutes }}m</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div style="color:#94A3B8; font-size:13px;">All queues are currently clear.</div>
+    {% endif %}
+  </div>
+
+  <div class="marquee-bar">
+    📢 QUENEXX Live Notice: Please keep your student ID and documents ready before approaching the counter. Email alerts are dispatched automatically when your token is called.
+  </div>
+</div>
+{% endblock %}

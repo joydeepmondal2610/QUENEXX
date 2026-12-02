@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+{% block content %}
+
+{% if show_splash %}
+<!-- Pure-CSS Instant Skip Toggle -->
+<input type="checkbox" id="skip-splash-toggle" class="splash-toggle-checkbox" aria-label="Skip opening animation" />
+
+<!-- Fullscreen Animated Opening Page -->
+<section class="quenexx-splash" aria-label="QUENEXX Opening Animation">
+  <label for="skip-splash-toggle" class="splash-skip-btn">Skip Intro →</label>
+
+  <div class="splash-stage">
+    <div class="splash-crest">Q</div>
+    <h1 class="splash-brand-name">QUENEXX</h1>
+    <div class="splash-tagline">TURNING CROWD INTO SMOOTH FLOW</div>
+
+    <div class="splash-flow-track" aria-hidden="true">
+      <span class="splash-flow-dot d1"></span>
+      <span class="splash-flow-dot d2"></span>
+      <span class="splash-flow-dot d3"></span>
+      <span class="splash-flow-dot d4"></span>
+      <span class="splash-flow-dot d5"></span>
+    </div>
+
+    <div class="splash-progress-bar" aria-hidden="true">
+      <div class="splash-progress-fill"></div>
+    </div>
+    <p style="margin:14px 0 0; font-size:12px; color:rgba(253,242,248,0.8); font-weight:600; letter-spacing:0.04em;">
+      Organizing queues &amp; loading login portal...
+    </p>
+  </div>
+</section>
+{% endif %}
+
+<!-- Interactive Auth Showcase & Portal -->
+<div class="auth-portal-shell {{ 'with-splash' if show_splash else '' }}">
+  <div class="grid-auth-split">
+
+    <!-- Left Column: People Queuing Visual + Interactive Flow Showcase -->
+    <aside class="auth-showcase">
+      <div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+          <span class="chip chip-pink" style="padding:5px 12px; font-size:10.5px;">QUENEXX DIGITAL QUEUE PORTAL</span>
+          <a href="/login" style="font-size:11px; font-weight:800; color:#7E004B; text-decoration:underline;">↻ Replay Opening Animation</a>
+        </div>
+        <h2 style="font-size:30px; font-weight:900; color:#7E004B; margin:0 0 6px; letter-spacing:-0.02em; line-height:1.12;">
+          QUENEXX
+        </h2>
+        <p style="font-size:13px; font-weight:800; color:#9B175B; letter-spacing:0.08em; text-transform:uppercase; margin:0 0 8px;">
+          Turning Crowd Into Smooth Flow
+        </p>
+        <p style="font-size:13px; color:#475569; margin:0; line-height:1.5;">
+          Join campus counters digitally without overcrowded hallways. Live token tracking, SMS &amp; email OTP verification, and automated voice counter announcements.
+        </p>
+      </div>
+
+      <!-- Small People Queuing Illustration Card -->
+      <div class="queue-art-frame" title="Interactive preview: hover to highlight live queue flow">
+        <img
+          src="/static/images/quenexx_queue.svg?v=3"
+          alt="People queuing smoothly in front of QUENEXX digital service counter"
+          class="queue-art-img"
+        />
+      </div>
+
+      <!-- Interactive Live Crowd-to-Flow Visualizer (Hover speeds up the flow) -->
+      <div class="flow-lane-widget" title="Hover to accelerate smooth token flow">
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; font-weight:800;">
+          <span style="color:#B91C1C;">Crowd Congestion</span>
+          <span style="color:#7E004B;">⚡ QUENEXX Smart Dispatch</span>
+          <span style="color:#065F46;">Smooth Flow →</span>
+        </div>
+        <div class="flow-lane-track" aria-hidden="true">
+          <span class="flow-runner r1"></span>
+          <span class="flow-runner r2"></span>
+          <span class="flow-runner r3"></span>
+          <span class="flow-runner r4"></span>
+          <span class="flow-runner r5"></span>
+        </div>
+      </div>
+
+      <!-- Interactive Feature Cards -->
+      <div class="interactive-feature-pills">
+        <div class="feature-pill-card">
+          <strong style="color:#7E004B; display:block;">📲 Instant SMS + Email OTP</strong>
+          <span style="color:#64748B;">6-digit verified student &amp; staff onboarding</span>
+        </div>
+        <div class="feature-pill-card">
+          <strong style="color:#075985; display:block;">🔊 Voice Counter Calling</strong>
+          <span style="color:#64748B;">Clear token announcements at desk call</span>
+        </div>
+        <div class="feature-pill-card">
+          <strong style="color:#065F46; display:block;">🛡️ Anti-Spam Protection</strong>
+          <span style="color:#64748B;">Max 2 tokens per counter per day</span>
+        </div>
+        <div class="feature-pill-card">
+          <strong style="color:#92400E; display:block;">⏱️ Smart Grace Countdown</strong>
+          <span style="color:#64748B;">No-show protection &amp; urgent final recall</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Column: Interactive Instant Login / Register Module -->
+    <section class="auth-panel-card" aria-label="Sign In and Registration Module">
+      <input type="radio" name="auth_mode" id="mode-login" class="auth-radio-input" {{ 'checked' if tab not in ('register_student', 'register_staff') else '' }} />
+      <input type="radio" name="auth_mode" id="mode-student" class="auth-radio-input" {{ 'checked' if tab == 'register_student' else '' }} />
+      <input type="radio" name="auth_mode" id="mode-staff" class="auth-radio-input" {{ 'checked' if tab == 'register_staff' else '' }} />
+
+      <div class="auth-tab-strip" role="tablist" aria-label="Authentication Mode">
+        <label for="mode-login" class="auth-tab-label" role="tab">🔐 Sign In</label>
+        <label for="mode-student" class="auth-tab-label" role="tab">🎓 Student Register</label>
+        <label for="mode-staff" class="auth-tab-label" role="tab">👩‍🏫 Staff Apply</label>
+      </div>
+
+      <div class="auth-panes-wrap">
+        <!-- Pane 1: Sign In -->
+        <div class="auth-pane pane-login">
+          <div style="margin-bottom:16px;">
+            <h3 style="margin:0 0 4px; font-size:20px; font-weight:900; color:#0F172A;">Welcome back to QUENEXX</h3>
+            <p style="margin:0; font-size:12px; color:#64748B;">Sign in with your campus credentials or launch a 1-click demo role below.</p>
+          </div>
+
+          <form method="post" action="/login" class="auth-form-interactive">
+            <div class="form-group">
+              <label class="form-label">Email Address</label>
+              <input class="form-input" type="email" name="email" required placeholder="e.g. admin@ju.com or student@campus.edu" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Password</label>
+              <input class="form-input" type="password" name="password" required placeholder="••••••••" />
+            </div>
+            <button type="submit" class="btn btn-primary btn-block" style="padding:12px 18px; font-size:14px;">
+              Sign In to Dashboard →
+            </button>
+          </form>
+
+          <!-- 1-Click Evaluation Accounts -->
+          <div style="margin-top:22px; padding-top:18px; border-top:1px solid #F1F5F9;">
+            <div style="display:flex; justify-content:space-between; font-size:11px; color:#64748B; font-weight:700; margin-bottom:10px;">
+              <span>⚡ 1-CLICK DEMO ACCOUNTS</span>
+              <span>Instant Role Access</span>
+            </div>
+            <div class="grid-3" style="gap:8px;">
+              <form method="post" action="/login" style="margin:0;">
+                <input type="hidden" name="email" value="admin@ju.com" />
+                <input type="hidden" name="password" value="admin12345" />
+                <button type="submit" class="btn btn-ghost btn-block demo-account-btn" style="background:#FAF5FF; border-color:#E9D5FF; color:#581C87;">
+                  <span>👨‍💼 Head Admin</span>
+                  <span style="font-size:10px; font-weight:500;">admin@ju.com</span>
+                </button>
+              </form>
+
+              <form method="post" action="/login" style="margin:0;">
+                <input type="hidden" name="email" value="staff@campus.edu" />
+                <input type="hidden" name="password" value="staff12345" />
+                <button type="submit" class="btn btn-ghost btn-block demo-account-btn" style="background:#F0F9FF; border-color:#BAE6FD; color:#075985;">
+                  <span>👩‍🏫 Counter Staff</span>
+                  <span style="font-size:10px; font-weight:500;">staff@campus.edu</span>
+                </button>
+              </form>
+
+              <form method="post" action="/login" style="margin:0;">
+                <input type="hidden" name="email" value="student@campus.edu" />
+                <input type="hidden" name="password" value="student12345" />
+                <button type="submit" class="btn btn-ghost btn-block demo-account-btn" style="background:#FDF2F8; border-color:#FBCFE8; color:#7E004B;">
+                  <span>🎓 Student</span>
+                  <span style="font-size:10px; font-weight:500;">student@campus.edu</span>
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <div style="margin-top:16px; padding:10px 14px; border-radius:12px; background:#F8FAFC; border:1px dashed #CBD5E1; font-size:12px; color:#475569; text-align:center;">
+            New student or staff member? Switch tabs above to create your verified account in seconds.
+          </div>
+        </div>
+
+        <!-- Pane 2: Student Registration -->
+        <div class="auth-pane pane-student">
+          <div style="margin-bottom:14px;">
+            <h3 style="margin:0 0 4px; font-size:20px; font-weight:900; color:#7E004B;">Student Self-Registration</h3>
+            <p style="margin:0; font-size:12px; color:#64748B;">Verify your Roll Number &amp; active mobile number to start booking queue tokens.</p>
+          </div>
+
+          <div class="alert alert-info" style="font-size:12px;">
+            <strong>OTP Verification:</strong> A <strong>6-digit OTP</strong> will be sent via <strong>SMS &amp; Email</strong>. Students are limited to <strong>2 tokens per counter per day</strong>.
+          </div>
+
+          <form method="post" action="/register/student" class="auth-form-interactive">
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">Full Name *</label>
+                <input class="form-input" type="text" name="name" required placeholder="e.g. Joydeep Roy" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Roll Number *</label>
+                <input class="form-input mono" type="text" name="rollNumber" required placeholder="e.g. 2023CSE042" />
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">Email Address *</label>
+                <input class="form-input" type="email" name="email" required placeholder="student@campus.edu" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Mobile Number (SMS OTP) *</label>
+                <input class="form-input mono" type="tel" name="phone" required placeholder="+919876543210" />
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">Password *</label>
+                <input class="form-input" type="password" name="password" required minlength="6" placeholder="Min 6 characters" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Confirm Password *</label>
+                <input class="form-input" type="password" name="confirmPassword" required minlength="6" placeholder="Re-enter password" />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block" style="padding:12px 18px; font-size:14px;">
+              Register &amp; Send SMS + Email OTP →
+            </button>
+          </form>
+        </div>
+
+        <!-- Pane 3: Staff Application -->
+        <div class="auth-pane pane-staff">
+          <div style="margin-bottom:14px;">
+            <h3 style="margin:0 0 4px; font-size:20px; font-weight:900; color:#075985;">Counter Staff Application</h3>
+            <p style="margin:0; font-size:12px; color:#64748B;">Apply for service counter operator access with 2-step OTP &amp; Admin clearance.</p>
+          </div>
+
+          <div class="alert alert-warning" style="font-size:12px;">
+            <strong>2-Step Clearance:</strong> First verify the <strong>6-digit SMS/Email OTP</strong>; then your staff account enters <strong>PENDING APPROVAL</strong> until cleared by Head Admin.
+          </div>
+
+          <form method="post" action="/register/staff" class="auth-form-interactive">
+            <div class="form-group">
+              <label class="form-label">Staff Full Name *</label>
+              <input class="form-input" type="text" name="name" required placeholder="e.g. Prof. Amitabha Ghosh" />
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">Official Email Address *</label>
+                <input class="form-input" type="email" name="email" required placeholder="officer@campus.edu" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Mobile Number (SMS OTP) *</label>
+                <input class="form-input mono" type="tel" name="phone" required placeholder="+919434055200" />
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">Department *</label>
+                <select class="form-select" name="department">
+                  <option value="Academic Section">Academic &amp; Admissions</option>
+                  <option value="Medical Services">Campus Health Clinic</option>
+                  <option value="Finance Section">Accounts &amp; Scholarships</option>
+                  <option value="Library Services">Central Library Desk</option>
+                  <option value="Computer Center">IT &amp; Wi-Fi Helpdesk</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Requested Counter *</label>
+                <select class="form-select" name="requestedCounter">
+                  <option value="C1">Counter 1 (Academic Desk)</option>
+                  <option value="C2">Counter 2 (Health Clinic)</option>
+                  <option value="C3">Counter 3 (Library / Fees)</option>
+                  <option value="C4">Counter 4 (Priority Desk)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Password *</label>
+              <input class="form-input" type="password" name="password" required minlength="6" placeholder="Min 6 characters" />
+            </div>
+            <button type="submit" class="btn btn-sky btn-block" style="padding:12px 18px; font-size:14px;">
+              Submit Application &amp; Send SMS OTP →
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
+{% endblock %}

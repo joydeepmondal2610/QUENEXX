@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="max-width:520px; margin:20px auto;">
+  <div style="text-align:center; margin-bottom:20px;">
+    <span class="chip chip-pink" style="padding:5px 12px; font-size:11px;">QUENEXX Identity &amp; Mobile OTP Verification</span>
+    <h1 style="font-size:30px; font-weight:900; color:#7E004B; margin:8px 0 4px;">Verify Your OTP</h1>
+    <p style="font-size:13px; color:#475569; margin:0;">
+      Enter the 6-digit One-Time Password sent to your mobile number and email address.
+    </p>
+  </div>
+
+  <div class="card" style="padding:26px;">
+    {% if pending_user %}
+    <div style="background:#FDF2F8; border:1px solid #FBCFE8; border-radius:14px; padding:14px; margin-bottom:18px;">
+      <div style="font-size:11px; font-weight:800; color:#7E004B; text-transform:uppercase;">Verification Target</div>
+      <div style="font-size:14px; font-weight:700; color:#0F172A; margin-top:4px;">{{ pending_user.name }}
+        {% if pending_user.rollNumber %}
+        <span class="chip chip-pink" style="margin-left:6px;">{{ pending_user.rollNumber }}</span>
+        {% endif %}
+      </div>
+      <div class="mono" style="font-size:12px; color:#475569; margin-top:6px;">
+        📱 SMS to: <strong>{{ masked_phone }}</strong>
+        {% if latest_sms_log %}
+          <span class="chip {{ 'chip-green' if latest_sms_log.status == 'SENT' else ('chip-amber' if latest_sms_log.status == 'SIMULATED_NO_CREDENTIALS' else 'chip-red') }}" style="margin-left:6px;">{{ latest_sms_log.status }}</span>
+        {% endif %}
+        <br />
+        📧 Email to: <strong>{{ pending_user.email }}</strong>
+        {% if latest_email_log %}
+          <span class="chip {{ 'chip-green' if latest_email_log.status == 'SENT' else ('chip-amber' if latest_email_log.status == 'SIMULATED_NO_CREDENTIALS' else 'chip-red') }}" style="margin-left:6px;">{{ latest_email_log.status }}</span>
+        {% endif %}
+      </div>
+      {% if latest_email_log and latest_email_log.status != 'SENT' and latest_email_log.error %}
+      <div style="font-size:11px; color:#9A3412; margin-top:6px;">
+        <strong>Email Note:</strong> {{ latest_email_log.error }} (Configure Gmail/SMTP in <strong>Admin → SMTP Notifications</strong>)
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if sandbox_hint %}
+    <div class="alert alert-warning" style="font-size:12px;">
+      <strong>Local Sandbox Standby Mode:</strong> Real SMS/SMTP gateway credentials are not yet configured in <code>.env</code>.<br />
+      Use test OTP <span class="mono" style="font-weight:900; font-size:14px; color:#7E004B;">{{ sandbox_hint }}</span> below (also recorded in <strong>Admin → SMS &amp; OTP Logs</strong> and server terminal).
+    </div>
+    {% endif %}
+
+    <form method="post" action="/verify-otp" style="margin-bottom:14px;">
+      <div class="form-group">
+        <label class="form-label">Registered Email Address *</label>
+        <input class="form-input mono" type="email" name="email" value="{{ otp_email }}" required placeholder="student@campus.edu" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">6-Digit OTP (from SMS / Email) *</label>
+        <input
+          class="form-input mono"
+          type="text"
+          name="otp"
+          maxlength="6"
+          minlength="6"
+          pattern="[0-9]{6}"
+          required
+          autofocus
+          placeholder="• • • • • •"
+          style="text-align:center; font-size:26px; font-weight:900; letter-spacing:8px; padding:14px;"
+        />
+        <span style="font-size:11px; color:#64748B;">Valid for 10 minutes • Maximum 5 attempts</span>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Verify OTP &amp; Complete Registration</button>
+    </form>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding-top:14px; border-top:1px solid #F1F5F9;">
+      <form method="post" action="/resend-otp" style="margin:0;">
+        <input type="hidden" name="email" value="{{ otp_email }}" />
+        <button type="submit" class="btn btn-sky btn-sm">↻ Resend OTP (SMS + Email)</button>
+      </form>
+      <a href="/login?tab=register_student" style="font-size:12px; color:#64748B; font-weight:600; text-decoration:none;">← Back to Registration</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
